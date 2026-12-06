@@ -1,0 +1,92 @@
+import { extractList, unwrapEnvelope } from '@/features/projects/domain/envelope';
+import { request } from '@/features/projects/services/http';
+
+export interface StorePlan {
+  _id: string;
+  app: { _id: string; name: string } | null;
+  name: { ar: string; en?: string };
+  price: number;
+  /** null = for good. */
+  durationDays: number | null;
+  features: string[];
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export type StoreOrderStatus = 'pending' | 'paid' | 'delivered' | 'refunded' | 'failed';
+export const ORDER_FILTERS = ['all', 'delivered', 'issue', 'pending', 'refunded'] as const;
+export type OrderFilter = (typeof ORDER_FILTERS)[number];
+
+export interface StoreOrder {
+  _id: string;
+  plan: { appName: string; name: { ar: string; en?: string }; price: number; durationDays: number | null };
+  customer: { name: string; phone: string };
+  source: 'wayl' | 'manual';
+  status: StoreOrderStatus;
+  test: boolean;
+  code: string | null;
+  issue: 'mismatch' | 'delivery' | 'link' | null;
+  note?: string;
+  createdBy?: string;
+  createdAt: string;
+  paidAt?: string | null;
+}
+
+export interface StoreStats {
+  month: { app: string; count: number; revenue: number }[];
+  all: { app: string; count: number; revenue: number }[];
+  issues: number;
+  /** null: online payment is not set up on the server. */
+  payments: 'live' | 'test' | null;
+}
+
+export interface PlanInput {
+  app?: string;
+  name: { ar: string; en: string };
+  price: number;
+  durationDays: number | null;
+  features: string[];
+  sortOrder: number;
+}
+
+const BASE = '/api/store/admin';
+const orderPath = (id: string, action: string) => `${BASE}/orders/${encodeURIComponent(id)}/${action}`;
+
+/** The apps sold by code; the server refuses any other. */
+export const STORE_APP_IDS = ['68f0056a19bdc937b84fa942', '6929e5211c86e2ec6c2023f4', '6b10aad39fdcc38faaaaaecc'] as const;
+
+export const storeApi = {
+  async plans(): Promise<StorePlan[]> {
+    return extractList<StorePlan>(await request('urux', `${BASE}/plans`));
+  },
+  async savePlan(id: string | undefined, input: PlanInput): Promise<void> {
+    await request('urux', id ? `${BASE}/plans/${encodeURIComponent(id)}` : `${BASE}/plans`, { method: id ? 'PUT' : 'POST', body: input });
+  },
+  /** Refused (409 PLAN_SOLD) once anyone ordered it: turn it off instead. */
+  async deletePlan(id: string): Promise<void> {
+    await request('urux', `${BASE}/plans/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  async setPlanActive(id: string, isActive: boolean): Promise<void> {
+    await request('urux', `${BASE}/plans/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  },
+  async stats(): Promise<StoreStats> {
+    return unwrapEnvelope(await request('urux', `${BASE}/stats`)) as StoreStats;
+  },
+  async orders(page: number, search: string, filter: OrderFilter): Promise<{ items: StoreOrder[]; page: number; pages: number; total: number }> {
+    return unwrapEnvelope(
+      await request('urux', `${BASE}/orders`, { query: { page, search, status: filter === 'all' ? undefined : filter } }),
+    ) as { items: StoreOrder[]; page: number; pages: number; total: number };
+  },
+  /** Issues a code for someone who paid another way. The same `requestId` never issues twice. */
+  async issue(input: { planId: string; name: string; phone: string; note: string; requestId: string }): Promise<StoreOrder> {
+    return unwrapEnvelope(await request('urux', `${BASE}/orders`, { method: 'POST', body: input })) as StoreOrder;
+  },
+  async retry(id: string): Promise<StoreOrder> {
+    return unwrapEnvelope(await request('urux', orderPath(id, 'retry'), { method: 'POST', body: {}, timeoutMs: 40_000 })) as StoreOrder;
+  },
+  /** Marks it refunded and stops the code; returns the devices that already used it. */
+  async refund(id: string): Promise<string[]> {
+    const data = unwrapEnvelope(await request('urux', orderPath(id, 'refund'), { method: 'POST', body: {} })) as { devices?: string[] };
+    return data.devices ?? [];
+  },
+};

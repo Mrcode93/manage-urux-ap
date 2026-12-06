@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Colour roles come from the palette picked in Settings (theme/palette.ts writes
+ * them as --c-* variables on <html>), so every utility below follows the palette
+ * and light/dark without touching a component.
+ */
+@theme inline {
+  --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--c-canvas);
+  --color-background: var(--c-background);
+  --color-surface: var(--c-surface);
+  --color-muted: var(--c-surfaceMuted);
+  --color-line: var(--c-border);
+  --color-line-strong: var(--c-borderStrong);
+  --color-ink: var(--c-text);
+  --color-ink-2: var(--c-textSecondary);
+  --color-ink-3: var(--c-textTertiary);
+  --color-accent: var(--c-accent);
+  --color-accent-pressed: var(--c-accentPressed);
+  --color-on-accent: var(--c-onAccent);
+  --color-danger: var(--c-danger);
+  --color-success: var(--c-success);
+  --color-warning: var(--c-warning);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'tnum' 1;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--c-accent) 25%, transparent);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-background border border-line rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.04)];
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-borderStrong) transparent;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes drawer-in-rtl {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-in-ltr {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.animate-fade {
+  animation: fade-in 0.15s ease-out;
+}
+.animate-pop {
+  animation: pop-in 0.16s ease-out;
+}
+[dir='rtl'] .animate-drawer {
+  animation: drawer-in-rtl 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir='ltr'] .animate-drawer {
+  animation: drawer-in-ltr 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shimmer,
+  .animate-fade,
+  .animate-pop,
+  .animate-drawer {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,39 @@
+/**
+ * Network access for both builds. In the browser this is plain `fetch`. In the
+ * desktop app (Tauri) requests go through the HTTP plugin, i.e. through Rust,
+ * so the backends' CORS rules — written for the web panel's origin — don't
+ * block the app's own `tauri://` origin.
+ */
+export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+type Fetch = typeof globalThis.fetch;
+let desktopFetch: Promise<Fetch> | undefined;
+
+export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  if (!isDesktop) return fetch(input, init);
+  desktopFetch ??= import('@tauri-apps/plugin-http').then((m) => m.fetch as Fetch);
+  return (await desktopFetch)(input, init);
+}
+
+/**
+ * In the desktop app a click on a tel:, mailto: or outside link would try to
+ * load it inside the window (and fail): hand it to the Mac's own apps instead.
+ * Links within the app (same origin) are left to the router.
+ */
+export function openOutsideLinksInSystem(): void {
+  if (!isDesktop) return;
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      const anchor = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      const url = new URL(anchor.href, location.href);
+      if (url.origin === location.origin) return;
+      if (!['tel:', 'mailto:', 'https:', 'http:'].includes(url.protocol)) return;
+      event.preventDefault();
+      void import('@tauri-apps/plugin-opener').then((m) => m.openUrl(url.href));
+    },
+    true,
+  );
+}
