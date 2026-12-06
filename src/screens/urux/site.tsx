@@ -9,15 +9,13 @@ import { AppButton, Badge, Card, EmptyState, ErrorState, Icon, ListRow, LoadingS
 import { keys } from '@/features/overview/hooks';
 import { BANNER_TONES, SITE_RANGES, siteApi, type GaCount, type GoogleReport, type SiteCount, type SiteRange, type SiteSettings, type SiteStats } from '@/features/urux/site';
 import { copyText } from '@/components/shared/ListBody';
-import type { IconName } from '@/components/ui/Icon';
+import { DailyBars, TopList, downloadLabel, ltr, minutes } from '@/features/urux/SiteCharts';
 import { useLanguage } from '@/hooks/useDirection';
 import { queryClient } from '@/services/queryClient';
 import { formatCount, formatDateTime } from '@/utils/format';
 import type { Language } from '@/i18n/languages';
 
 const SITE_URL = 'https://urux.dev';
-/** Paths and hosts always read left to right, also inside Arabic. */
-const ltr = (text: string) => `\u2066${text}\u2069`;
 
 /** The urux.dev website: who visits, what they do, and what is switched on there. */
 export default function UruxSiteScreen() {
@@ -127,14 +125,6 @@ function Visits({ stats, lang }: { stats: SiteStats; lang: Language }) {
   );
 }
 
-const RELEASE_APPS: Record<string, string> = { 'urcash-v2': 'UrCash', 'urcash-resto': 'UrCash Resto' };
-
-const minutes = (seconds: number, lang: Language) => {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return lang === 'ar' ? `${m}د ${s}ث` : `${m}m ${s}s`;
-};
-
 /** The same site as Google Analytics counts it: real visitors, countries and sources. */
 function GoogleVisits({ report, lang, onRetry }: { report: GoogleReport; lang: Language; onRetry: () => void }) {
   const { t } = useTranslation();
@@ -144,12 +134,6 @@ function GoogleVisits({ report, lang, onRetry }: { report: GoogleReport; lang: L
   const asRows = (rows: GaCount[]): SiteCount[] => rows.map((r) => ({ key: r.key, count: r.count, visitors: r.users ?? 0 }));
   const downloads = report.events.filter((e) => e.name === 'file_download');
   const otherEvents = report.events.filter((e) => e.name !== 'file_download');
-  const fileOf = (link: string) => {
-    const m = /\/releases\/([^/]+)\/files\/([^/]+)\/([^/]+)/.exec(link);
-    if (!m) return ltr(link.replace(/^https?:\/\/(www\.)?/, '').split('?')[0] ?? link);
-    const [, app = '', version = '', target = ''] = m;
-    return `${RELEASE_APPS[app] ?? app} · ${t(`site.ga.target.${target}`, { defaultValue: target })} · ${ltr(version)}`;
-  };
 
   return (
     <>
@@ -170,7 +154,7 @@ function GoogleVisits({ report, lang, onRetry }: { report: GoogleReport; lang: L
         <TopList
           title={t('site.ga.downloads')}
           icon="download"
-          rows={downloads.map((e) => ({ key: e.link ? fileOf(e.link) : t('site.action.download'), count: e.count, visitors: 0 }))}
+          rows={downloads.map((e) => ({ key: e.link ? downloadLabel(e.link, t) : t('site.action.download'), count: e.count, visitors: 0 }))}
           lang={lang}
           label={(k) => k}
           empty={t('site.ga.noDownloads')}
@@ -226,81 +210,6 @@ function GoogleSetup({ report, onRetry }: { report: Extract<GoogleReport, { read
         <AppButton label={t('site.ga.check')} icon="refresh" variant="secondary" size="sm" onPress={onRetry} />
       </div>
     </Card>
-  );
-}
-
-/** Views per day: one series, so no legend; the hovered day shows views and visitors. */
-function DailyBars({ series, lang }: { series: SiteStats['series']; lang: Language }) {
-  const { t } = useTranslation();
-  const [hover, setHover] = useState<number>();
-  const max = Math.max(1, ...series.map((d) => d.views));
-  const shown = hover === undefined ? undefined : series[hover];
-  const day = (iso: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
-
-  return (
-    <Card>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-medium text-ink-2">{t('site.perDay')}</span>
-        <span className="text-xs text-ink-3" aria-live="polite">
-          {shown ? `${day(shown.day)} · ${t('site.viewsN', { count: shown.views, n: formatCount(shown.views, lang) })} · ${t('site.visitorsN', { count: shown.visitors, n: formatCount(shown.visitors, lang) })}` : t('site.maxDay', { n: formatCount(max, lang) })}
-        </span>
-      </div>
-      <div className="relative h-40 border-b border-line" dir="ltr" onMouseLeave={() => setHover(undefined)}>
-        <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <div className="flex h-full items-end gap-[2px]">
-          {series.map((d, i) => (
-            <div
-              key={d.day}
-              className="flex h-full min-w-0 flex-1 items-end"
-              onMouseEnter={() => setHover(i)}
-              role="img"
-              aria-label={`${day(d.day)}: ${d.views}`}
-            >
-              <div
-                className={`w-full rounded-t-[4px] transition-colors ${hover === i ? 'bg-accent' : 'bg-accent/70'}`}
-                style={{ height: d.views ? `${Math.max(2, (d.views / max) * 100)}%` : 0 }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="flex justify-between text-[11px] text-ink-3" dir="ltr">
-        <span>{day(series[0]?.day ?? '')}</span>
-        <span>{day(series.at(-1)?.day ?? '')}</span>
-      </div>
-    </Card>
-  );
-}
-
-function TopList({ title, icon, rows, lang, label, empty }: { title: string; icon: IconName; rows: SiteCount[]; lang: Language; label: (key: string) => string; empty?: string }) {
-  const { t } = useTranslation();
-  const total = rows.reduce((s, r) => s + r.count, 0) || 1;
-  return (
-    <div className="flex flex-col gap-2">
-      <SectionTitle>{title}</SectionTitle>
-      {rows.length === 0 ? (
-        <p className="text-sm text-ink-3">{empty ?? t('site.none')}</p>
-      ) : (
-        <RowList>
-          {rows.map((r) => (
-            <ListRow
-              key={r.key || '—'}
-              icon={icon}
-              title={label(r.key)}
-              subtitle={r.visitors ? t('site.visitorsN', { count: r.visitors, n: formatCount(r.visitors, lang) }) : undefined}
-              trailing={
-                <span className="flex items-center gap-2 text-sm text-ink">
-                  <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted sm:inline-block" aria-hidden>
-                    <span className="block h-full rounded-full bg-accent/70" style={{ width: `${Math.round((r.count / total) * 100)}%` }} />
-                  </span>
-                  {formatCount(r.count, lang)}
-                </span>
-              }
-            />
-          ))}
-        </RowList>
-      )}
-    </div>
   );
 }
 

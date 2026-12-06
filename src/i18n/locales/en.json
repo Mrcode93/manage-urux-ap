@@ -86,12 +86,18 @@
     "required": "Fill in every field"
   },
   "home": {
-    "greeting": "Overview",
-    "subtitle": "All your projects in one place",
+    "greeting": "Home",
+    "subtitle": "The numbers that matter, from every app",
     "signInPrompt": "Sign in to see the numbers",
     "openProject": "Open",
     "showStats": "Show stats",
-    "hideStats": "Hide stats"
+    "hideStats": "Hide stats",
+    "apps": "Apps",
+    "website": "urux.dev website",
+    "websiteDesc": "Visitors, downloads and the store",
+    "details": "Details",
+    "urcashDownloads": "UrCash downloads",
+    "gaNotLinked": "These are the Urux counter's numbers. Link Google Analytics on the Website page to see Google's here."
   },
   "login": {
     "title": "Sign in to {{project}}",
@@ -1424,5 +1430,9 @@
     },
     "sourceGoogle": "Google Analytics",
     "sourceUrux": "Urux counter"
+  },
+  "nav": {
+    "switchApp": "Switch app",
+    "overview": "Overview"
   }
 }

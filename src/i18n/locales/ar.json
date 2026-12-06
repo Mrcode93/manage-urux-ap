@@ -86,12 +86,18 @@
     "required": "املأ كل الحقول"
   },
   "home": {
-    "greeting": "نظرة عامة",
-    "subtitle": "كل مشاريعك بمكان واحد",
+    "greeting": "الرئيسية",
+    "subtitle": "أهم الأرقام من كل تطبيقاتك",
     "signInPrompt": "سجّل الدخول حتى تشوف الأرقام",
     "openProject": "فتح",
     "showStats": "عرض الإحصائيات",
-    "hideStats": "إخفاء الإحصائيات"
+    "hideStats": "إخفاء الإحصائيات",
+    "apps": "التطبيقات",
+    "website": "موقع urux.dev",
+    "websiteDesc": "الزوار والتنزيلات والمتجر",
+    "details": "التفاصيل",
+    "urcashDownloads": "تنزيلات أوركاش",
+    "gaNotLinked": "هاي أرقام عداد Urux. اربط Google Analytics من صفحة «الموقع» حتى تطلع أرقام Google هنا."
   },
   "login": {
     "title": "دخول {{project}}",
@@ -1443,5 +1449,9 @@
     },
     "sourceGoogle": "Google Analytics",
     "sourceUrux": "عداد Urux"
+  },
+  "nav": {
+    "switchApp": "تغيير التطبيق",
+    "overview": "نظرة عامة"
   }
 }
