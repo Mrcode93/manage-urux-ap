@@ -1,8 +1,7 @@
 /**
  * Network access for both builds. In the browser this is plain `fetch`. In the
  * desktop app (Tauri) requests go through the HTTP plugin, i.e. through Rust,
- * so the backends' CORS rules — written for the web panel's origin — don't
- * block the app's own `tauri://` origin.
+ * so the webview's CORS checks don't apply.
  */
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
@@ -12,7 +11,13 @@ let desktopFetch: Promise<Fetch> | undefined;
 export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   if (!isDesktop) return fetch(input, init);
   desktopFetch ??= import('@tauri-apps/plugin-http').then((m) => m.fetch as Fetch);
-  return (await desktopFetch)(input, init);
+  // The plugin would send `Origin: tauri://localhost`, which the backends' CORS
+  // lists (made for the web panel) refuse. An empty value makes it send none
+  // (the `unsafe-headers` feature in Cargo.toml), like the mobile apps and curl,
+  // which the backends accept.
+  const headers = new Headers(init?.headers);
+  headers.set('Origin', '');
+  return (await desktopFetch)(input, { ...init, headers });
 }
 
 /**
