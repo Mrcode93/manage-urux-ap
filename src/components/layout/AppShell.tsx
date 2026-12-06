@@ -25,7 +25,7 @@ function projectOf(pathname: string): ProjectId | undefined {
 
 const inSection = (section: NavSection, pathname: string) => section.items.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
 
-/** No sidebar: one bar on top with the app switcher, and the open app's pages under it. */
+/** No sidebar: one slim bar on top with the app switcher and the open app's pages beside it. */
 export function AppShell() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -36,7 +36,6 @@ export function AppShell() {
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-background/90 backdrop-blur-md">
         <TopBar pathname={pathname} />
-        <ProjectTabs pathname={pathname} />
       </header>
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-16 pt-6 sm:px-8">
         <Outlet />
@@ -52,13 +51,14 @@ function TopBar({ pathname }: { pathname: string }) {
   const scheme = useScheme();
 
   return (
-    <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-3 px-4 sm:px-8">
-      <Link to={routes.home} className="flex shrink-0 items-center gap-2.5" aria-label="Cockpit">
-        <img src="/favicon.png" alt="" className="size-8 rounded-[9px]" />
-        <span className="hidden text-[15px] font-bold tracking-wide text-ink sm:inline">COCKPIT</span>
+    <div className="mx-auto flex h-12 w-full max-w-[1400px] items-center gap-2 px-4 sm:px-6">
+      <Link to={routes.home} className="flex shrink-0 items-center gap-2" aria-label="Cockpit">
+        <img src="/favicon.png" alt="" className="size-7 rounded-[8px]" />
+        <span className="hidden text-sm font-bold tracking-wide text-ink xl:inline">COCKPIT</span>
       </Link>
-      <span className="h-6 w-px bg-line" aria-hidden />
+      <span className="mx-1 h-5 w-px bg-line" aria-hidden />
       <AppSwitcher pathname={pathname} />
+      <ProjectTabs pathname={pathname} />
       <span className="flex-1" />
       <StatsToggle />
       <IconButton icon="lock" label={t('settings.privacy')} active={privacy} onPress={() => settingsActions.setPrivacyMode(!privacy)} />
@@ -66,7 +66,7 @@ function TopBar({ pathname }: { pathname: string }) {
       <button
         type="button"
         onClick={() => settingsActions.setLanguage(language === 'ar' ? 'en' : 'ar')}
-        className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-2 hover:bg-surface hover:text-ink"
+        className="inline-flex h-9 items-center rounded-lg border border-line px-2.5 text-[13px] font-semibold text-ink-2 hover:bg-surface hover:text-ink"
       >
         {language === 'ar' ? 'EN' : 'ع'}
       </button>
@@ -96,9 +96,9 @@ function AppSwitcher({ pathname }: { pathname: string }) {
     <Menu
       label={t('nav.switchApp')}
       button={(open) => (
-        <span className={`flex h-10 items-center gap-2.5 rounded-xl border px-3 transition-colors ${open ? 'border-accent/50 bg-accent/5' : 'border-line hover:bg-surface'}`}>
+        <span className={`flex h-9 items-center gap-2 rounded-lg border px-2.5 transition-colors ${open ? 'border-accent/50 bg-accent/5' : 'border-line hover:bg-surface'}`}>
           {current ? (
-            <ProjectMark project={current} size={24} />
+            <ProjectMark project={current} size={22} />
           ) : (
             <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent/10 text-accent">
               <Icon name={onSettings ? 'tune' : 'home'} size={15} />
@@ -148,13 +148,13 @@ function ProjectTabs({ pathname }: { pathname: string }) {
   const root = routes.project(project);
 
   return (
-    <nav className="mx-auto flex w-full max-w-[1400px] items-center gap-1 overflow-x-auto px-4 pb-2 sm:px-8" aria-label={t(`projects.${project}`)}>
+    <nav className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto" aria-label={t(`projects.${project}`)}>
       <Link
         to={root}
-        className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors ${pathname === root ? 'bg-accent/10 font-semibold text-accent' : 'font-medium text-ink-2 hover:bg-surface hover:text-ink'}`}
+        className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors ${pathname === root ? 'bg-accent/10 font-semibold text-accent' : 'font-medium text-ink-2 hover:bg-surface hover:text-ink'}`}
       >
         <Icon name="grid" size={15} />
-        {t('nav.overview')}
+        <span className="hidden lg:inline">{t('nav.overview')}</span>
       </Link>
       {sections.map((section) => {
         const active = inSection(section, pathname);
@@ -164,7 +164,7 @@ function ProjectTabs({ pathname }: { pathname: string }) {
             label={section.title}
             button={(open) => (
               <span
-                className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors ${active ? 'bg-accent/10 font-semibold text-accent' : open ? 'bg-surface text-ink' : 'font-medium text-ink-2 hover:bg-surface hover:text-ink'}`}
+                className={`flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors ${active ? 'bg-accent/10 font-semibold text-accent' : open ? 'bg-surface text-ink' : 'font-medium text-ink-2 hover:bg-surface hover:text-ink'}`}
               >
                 {section.title}
                 <Icon name="chevronDown" size={14} className={`opacity-60 transition-transform ${open ? 'rotate-180' : ''}`} />
