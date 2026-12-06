@@ -19,6 +19,7 @@ export const routes = {
   uruxLogs: '/urux/logs',
   uruxApps: '/urux/apps',
   uruxStore: '/urux/store',
+  uruxSite: '/urux/site',
   uruxStorePlans: '/urux/store-plans',
   uruxReleases: '/urux/releases',
   uruxUpdates: '/urux/updates',

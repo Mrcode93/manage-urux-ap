@@ -14,7 +14,8 @@ export interface ProjectConfig {
 }
 
 export const PROJECTS: Record<ProjectId, ProjectConfig> = {
-  urux: { id: 'urux', baseUrl: 'https://urcash.up.railway.app', identifier: 'username' },
+  // VITE_URUX_API points at a local server while developing
+  urux: { id: 'urux', baseUrl: import.meta.env.VITE_URUX_API ?? 'https://urcash.up.railway.app', identifier: 'username' },
   dnanir: { id: 'dnanir', baseUrl: 'https://dnanir.up.railway.app', identifier: 'phone' },
   urfit: { id: 'urfit', baseUrl: 'https://velto.up.railway.app', identifier: 'phone' },
 };

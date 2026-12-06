@@ -133,7 +133,10 @@ export function projectNav(project: ProjectId, t: TFunction): NavSection[] {
     },
     {
       title: t('hub.marketing'),
-      items: [{ title: t('nc.title'), subtitle: t('urux.notifyDesc'), icon: 'bell', href: routes.uruxNotify }],
+      items: [
+        { title: t('site.title'), subtitle: t('site.desc'), icon: 'globe', href: routes.uruxSite },
+        { title: t('nc.title'), subtitle: t('urux.notifyDesc'), icon: 'bell', href: routes.uruxNotify },
+      ],
     },
     {
       title: t('hub.system'),

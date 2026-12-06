@@ -59,6 +59,7 @@ export const screenRoutes: { path: string; load: () => Promise<{ default: Compon
   { path: 'urux/notify', load: () => import('./urux/notify') },
   { path: 'urux/releases', load: () => import('./urux/releases') },
   { path: 'urux/sales', load: () => import('./urux/sales') },
+  { path: 'urux/site', load: () => import('./urux/site') },
   { path: 'urux/store', load: () => import('./urux/store') },
   { path: 'urux/store-plans', load: () => import('./urux/store-plans') },
   { path: 'urux/updates', load: () => import('./urux/updates') },
