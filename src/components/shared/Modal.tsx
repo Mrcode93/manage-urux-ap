@@ -1,23 +1,40 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { Icon } from '@/components/ui';
 
+/**
+ * The page stops scrolling while any dialog or drawer is open. Counted, not saved and
+ * restored: dialogs overlap (a form, then its "saved" notice) and close in any order,
+ * and a restore of a value saved while another one was open would leave the page locked.
+ */
+let openLayers = 0;
+function lockScroll() {
+  openLayers += 1;
+  document.body.style.overflow = 'hidden';
+  return () => {
+    openLayers = Math.max(0, openLayers - 1);
+    if (openLayers === 0) document.body.style.overflow = '';
+  };
+}
+
 function useEscape(onClose: () => void, active: boolean) {
+  // The latest onClose, so a new function on each render doesn't re-run the lock
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    if (!active) return;
+    if (!active) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
     };
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
-  }, [onClose, active]);
+  }, [active]);
 }
 
 /** Centered dialog. */
