@@ -1375,6 +1375,54 @@
     "messageEn": "Closed message in English (optional)",
     "closeStore": "Close the store",
     "closeStoreConfirm": "Nobody can buy a code on the site until you open it again. Close it?",
-    "updated": "Last changed {{when}} by {{who}}"
+    "updated": "Last changed {{when}} by {{who}}",
+    "ga": {
+      "users": "Visitors",
+      "newUsers": "{{n}} of them new",
+      "liveHint": "Last 30 minutes, per Google",
+      "sessions": "Visits (sessions)",
+      "avgTime": "Average visit",
+      "engaged": "Engaged visits",
+      "engagedHint": "Stayed over 10 seconds or moved around",
+      "countries": "Countries",
+      "cities": "Cities",
+      "unknown": "Unknown",
+      "direct": "Direct (no source)",
+      "downloads": "Downloads",
+      "noDownloads": "Google recorded no downloads in this period.",
+      "events": "Other events",
+      "event": {
+        "open_store": "Opened the store",
+        "begin_checkout": "Ordered a code",
+        "contact": "Contact",
+        "click": "Outbound link",
+        "form_start": "Started a form",
+        "view_search_results": "Search"
+      },
+      "country": {},
+      "why": {
+        "NO_ACCOUNT": "The server has no Google account",
+        "NO_PROPERTY": "No Google Analytics property linked yet",
+        "NO_ACCESS": "The server's account can't read Google Analytics",
+        "TOKEN": "Google refused the server's account",
+        "GA": "Google Analytics returned an error",
+        "GA_CREDENTIALS": "GA_CREDENTIALS is not valid"
+      },
+      "setup": {
+        "account": "Add a Google Cloud service account to the server as GA_CREDENTIALS.",
+        "property": "In Google Analytics: Admin → Property details, copy the Property ID (digits only) and set it on Railway as GA_PROPERTY_ID.",
+        "viewer": "In Google Analytics: Admin → Property access management → +, and add this email as Viewer:"
+      },
+      "copyEmail": "Copy email",
+      "check": "Check again",
+      "target": {
+        "windows-x86_64": "Windows",
+        "darwin-universal": "Mac",
+        "darwin-aarch64": "Mac (Apple)",
+        "darwin-x86_64": "Mac (Intel)"
+      }
+    },
+    "sourceGoogle": "Google Analytics",
+    "sourceUrux": "Urux counter"
   }
 }

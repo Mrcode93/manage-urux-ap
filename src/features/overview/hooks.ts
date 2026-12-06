@@ -28,6 +28,7 @@ export const keys = {
   uruxReleases: ['urux', 'releases'] as const,
   uruxSiteStats: (days: number) => ['urux', 'site', 'stats', days] as const,
   uruxSiteSettings: ['urux', 'site', 'settings'] as const,
+  uruxSiteGoogle: (days: number) => ['urux', 'site', 'google', days] as const,
   uruxAdmins: ['urux', 'admins'] as const,
   uruxBackups: ['urux', 'backups'] as const,
   dnanirStats: ['dnanir', 'stats'] as const,

@@ -1375,6 +1375,73 @@
     "messageEn": "رسالة السد بالإنكليزي (اختياري)",
     "closeStore": "سد المتجر",
     "closeStoreConfirm": "محد يكدر يشتري كود من الموقع لحد ما تفتحه. تريد تسده؟",
-    "updated": "آخر تعديل {{when}} من {{who}}"
+    "updated": "آخر تعديل {{when}} من {{who}}",
+    "ga": {
+      "users": "الزوار",
+      "newUsers": "منهم {{n}} جدد",
+      "liveHint": "آخر 30 دقيقة، حسب Google",
+      "sessions": "الزيارات (جلسات)",
+      "avgTime": "معدل مدة الزيارة",
+      "engaged": "زيارات متفاعلة",
+      "engagedHint": "ضلّوا أكثر من 10 ثواني أو تنقلوا",
+      "countries": "الدول",
+      "cities": "المدن",
+      "unknown": "غير معروفة",
+      "direct": "مباشر (بلا مصدر)",
+      "downloads": "التنزيلات",
+      "noDownloads": "ماكو تنزيلات مسجلة بـ Google لهالفترة.",
+      "events": "أحداث ثانية",
+      "event": {
+        "open_store": "فتح المتجر",
+        "begin_checkout": "طلب كود",
+        "contact": "تواصل",
+        "click": "ضغطة رابط خارجي",
+        "form_start": "بدأ يعبي فورم",
+        "view_search_results": "بحث"
+      },
+      "country": {
+        "Iraq": "العراق",
+        "United States": "أمريكا",
+        "Germany": "ألمانيا",
+        "Turkey": "تركيا",
+        "Türkiye": "تركيا",
+        "Jordan": "الأردن",
+        "Saudi Arabia": "السعودية",
+        "United Arab Emirates": "الإمارات",
+        "Iran": "إيران",
+        "Syria": "سوريا",
+        "Lebanon": "لبنان",
+        "Egypt": "مصر",
+        "Kuwait": "الكويت",
+        "Qatar": "قطر",
+        "United Kingdom": "بريطانيا",
+        "Netherlands": "هولندا",
+        "Sweden": "السويد",
+        "(not set)": "غير معروفة"
+      },
+      "why": {
+        "NO_ACCOUNT": "السيرفر ما عنده حساب Google",
+        "NO_PROPERTY": "بعد ما ربطنا خاصية Google Analytics",
+        "NO_ACCESS": "حساب السيرفر ما عنده صلاحية على Google Analytics",
+        "TOKEN": "Google رفض حساب السيرفر",
+        "GA": "Google Analytics رجّع خطأ",
+        "GA_CREDENTIALS": "GA_CREDENTIALS مو صحيح"
+      },
+      "setup": {
+        "account": "ضيف حساب خدمة (service account) من Google Cloud على السيرفر بمتغير GA_CREDENTIALS.",
+        "property": "من Google Analytics: الإدارة ← تفاصيل الخاصية، انسخ «رقم الخاصية» (أرقام بس) وحطه على Railway بمتغير GA_PROPERTY_ID.",
+        "viewer": "من Google Analytics: الإدارة ← إدارة الوصول للخاصية ← +، وضيف هذا الإيميل بصلاحية Viewer (مشاهد):"
+      },
+      "copyEmail": "نسخ الإيميل",
+      "check": "فحص مرة ثانية",
+      "target": {
+        "windows-x86_64": "ويندوز",
+        "darwin-universal": "ماك",
+        "darwin-aarch64": "ماك (Apple)",
+        "darwin-x86_64": "ماك (Intel)"
+      }
+    },
+    "sourceGoogle": "Google Analytics",
+    "sourceUrux": "عداد Urux"
   }
 }

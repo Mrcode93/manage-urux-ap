@@ -21,6 +21,29 @@ export interface SiteStats {
   actions: { type: SiteAction; label: string; count: number }[];
 }
 
+export interface GaCount {
+  key: string;
+  count: number;
+  users?: number;
+}
+
+/** What Google Analytics counted, or why it can't be read yet. */
+export type GoogleReport =
+  | { ready: false; reason: 'NO_ACCOUNT' | 'NO_PROPERTY' | 'NO_ACCESS' | 'TOKEN' | 'GA' | 'GA_CREDENTIALS'; message?: string; account: string | null }
+  | {
+      ready: true;
+      days: number;
+      account: string;
+      totals: { users: number; newUsers: number; sessions: number; views: number; avgSessionSeconds: number; engagementRate: number; liveNow: number };
+      series: { day: string; users: number; views: number }[];
+      countries: GaCount[];
+      cities: GaCount[];
+      sources: GaCount[];
+      pages: GaCount[];
+      devices: GaCount[];
+      events: { name: string; link: string; count: number }[];
+    };
+
 export type BannerTone = 'info' | 'promo' | 'warning';
 export interface SiteSettings {
   banner: { on: boolean; text: { ar: string; en: string }; link: string; tone: BannerTone };
@@ -39,6 +62,9 @@ const BASE = '/api/site/admin';
 export const siteApi = {
   async stats(days: SiteRange): Promise<SiteStats> {
     return unwrapEnvelope(await request('urux', `${BASE}/stats`, { query: { days } })) as SiteStats;
+  },
+  async google(days: SiteRange): Promise<GoogleReport> {
+    return unwrapEnvelope(await request('urux', `${BASE}/google`, { query: { days }, timeoutMs: 40_000 })) as GoogleReport;
   },
   async settings(): Promise<SiteSettings> {
     return unwrapEnvelope(await request('urux', `${BASE}/settings`)) as SiteSettings;

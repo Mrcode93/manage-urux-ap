@@ -7,7 +7,9 @@ import { confirmAction, notify, useErrorText } from '@/components/shared/feedbac
 import { FormSheet, fv, type FormValues } from '@/components/shared/FormSheet';
 import { AppButton, Badge, Card, EmptyState, ErrorState, Icon, ListRow, LoadingState, RowList, SectionTitle, Segmented, StatGrid, StatTile, Switch } from '@/components/ui';
 import { keys } from '@/features/overview/hooks';
-import { BANNER_TONES, SITE_RANGES, siteApi, type SiteCount, type SiteRange, type SiteSettings, type SiteStats } from '@/features/urux/site';
+import { BANNER_TONES, SITE_RANGES, siteApi, type GaCount, type GoogleReport, type SiteCount, type SiteRange, type SiteSettings, type SiteStats } from '@/features/urux/site';
+import { copyText } from '@/components/shared/ListBody';
+import type { IconName } from '@/components/ui/Icon';
 import { useLanguage } from '@/hooks/useDirection';
 import { queryClient } from '@/services/queryClient';
 import { formatCount, formatDateTime } from '@/utils/format';
@@ -23,7 +25,9 @@ export default function UruxSiteScreen() {
   const lang = useLanguage();
   const errorText = useErrorText();
   const [days, setDays] = useState<SiteRange>(30);
-  const stats = useQuery({ queryKey: keys.uruxSiteStats(days), queryFn: () => siteApi.stats(days), refetchInterval: 60_000 });
+  const [source, setSource] = useState<'google' | 'urux'>('google');
+  const stats = useQuery({ queryKey: keys.uruxSiteStats(days), queryFn: () => siteApi.stats(days), refetchInterval: 60_000, enabled: source === 'urux' });
+  const google = useQuery({ queryKey: keys.uruxSiteGoogle(days), queryFn: () => siteApi.google(days), refetchInterval: 5 * 60_000, enabled: source === 'google' });
   const settings = useQuery({ queryKey: keys.uruxSiteSettings, queryFn: siteApi.settings });
 
   const rangeLabel = (d: SiteRange) => (d === 1 ? t('site.today') : t('site.days', { count: d }));
@@ -48,9 +52,28 @@ export default function UruxSiteScreen() {
         </>
       }
     >
-      {stats.isLoading ? <LoadingState variant="stats" /> : null}
-      {stats.error ? <ErrorState message={errorText(stats.error)} onRetry={() => void stats.refetch()} /> : null}
-      {stats.data ? <Visits stats={stats.data} lang={lang} /> : null}
+      <Segmented
+        className="self-start"
+        value={source}
+        options={[
+          { value: 'google', label: t('site.sourceGoogle') },
+          { value: 'urux', label: t('site.sourceUrux') },
+        ]}
+        onChange={setSource}
+      />
+      {source === 'google' ? (
+        <>
+          {google.isLoading ? <LoadingState variant="stats" /> : null}
+          {google.error ? <ErrorState message={errorText(google.error)} onRetry={() => void google.refetch()} /> : null}
+          {google.data ? <GoogleVisits report={google.data} lang={lang} onRetry={() => void google.refetch()} /> : null}
+        </>
+      ) : (
+        <>
+          {stats.isLoading ? <LoadingState variant="stats" /> : null}
+          {stats.error ? <ErrorState message={errorText(stats.error)} onRetry={() => void stats.refetch()} /> : null}
+          {stats.data ? <Visits stats={stats.data} lang={lang} /> : null}
+        </>
+      )}
 
       <SectionTitle>{t('site.control')}</SectionTitle>
       {settings.error ? <ErrorState message={errorText(settings.error)} onRetry={() => void settings.refetch()} /> : null}
@@ -104,6 +127,108 @@ function Visits({ stats, lang }: { stats: SiteStats; lang: Language }) {
   );
 }
 
+const RELEASE_APPS: Record<string, string> = { 'urcash-v2': 'UrCash', 'urcash-resto': 'UrCash Resto' };
+
+const minutes = (seconds: number, lang: Language) => {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return lang === 'ar' ? `${m}د ${s}ث` : `${m}m ${s}s`;
+};
+
+/** The same site as Google Analytics counts it: real visitors, countries and sources. */
+function GoogleVisits({ report, lang, onRetry }: { report: GoogleReport; lang: Language; onRetry: () => void }) {
+  const { t } = useTranslation();
+  if (!report.ready) return <GoogleSetup report={report} onRetry={onRetry} />;
+  const n = (v: number) => formatCount(v, lang);
+  const { totals } = report;
+  const asRows = (rows: GaCount[]): SiteCount[] => rows.map((r) => ({ key: r.key, count: r.count, visitors: r.users ?? 0 }));
+  const downloads = report.events.filter((e) => e.name === 'file_download');
+  const otherEvents = report.events.filter((e) => e.name !== 'file_download');
+  const fileOf = (link: string) => {
+    const m = /\/releases\/([^/]+)\/files\/([^/]+)\/([^/]+)/.exec(link);
+    if (!m) return ltr(link.replace(/^https?:\/\/(www\.)?/, '').split('?')[0] ?? link);
+    const [, app = '', version = '', target = ''] = m;
+    return `${RELEASE_APPS[app] ?? app} · ${t(`site.ga.target.${target}`, { defaultValue: target })} · ${ltr(version)}`;
+  };
+
+  return (
+    <>
+      <StatGrid className="2xl:grid-cols-6 xl:grid-cols-6">
+        <StatTile icon="users" label={t('site.ga.users')} value={n(totals.users)} hint={t('site.ga.newUsers', { n: n(totals.newUsers) })} />
+        <StatTile icon="activity" label={t('site.liveNow')} value={n(totals.liveNow)} hint={t('site.ga.liveHint')} />
+        <StatTile icon="refresh" label={t('site.ga.sessions')} value={n(totals.sessions)} />
+        <StatTile icon="eye" label={t('site.views')} value={n(totals.views)} />
+        <StatTile icon="clock" label={t('site.ga.avgTime')} value={minutes(totals.avgSessionSeconds, lang)} />
+        <StatTile icon="star" label={t('site.ga.engaged')} value={`${n(totals.engagementRate)}٪`} hint={t('site.ga.engagedHint')} />
+      </StatGrid>
+      {report.series.length > 1 ? <DailyBars series={report.series.map((d) => ({ day: d.day, views: d.views, visitors: d.users }))} lang={lang} /> : null}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <TopList title={t('site.ga.countries')} icon="globe" rows={asRows(report.countries)} lang={lang} label={(k) => t(`site.ga.country.${k}`, { defaultValue: k })} />
+        <TopList title={t('site.ga.cities')} icon="globe" rows={asRows(report.cities)} lang={lang} label={(k) => (k === '(not set)' ? t('site.ga.unknown') : k)} />
+        <TopList title={t('site.refs')} icon="link" rows={asRows(report.sources)} lang={lang} label={(k) => (k === '(direct)' ? t('site.ga.direct') : ltr(k))} />
+        <TopList title={t('site.pages')} icon="file" rows={asRows(report.pages)} lang={lang} label={ltr} />
+        <TopList
+          title={t('site.ga.downloads')}
+          icon="download"
+          rows={downloads.map((e) => ({ key: e.link ? fileOf(e.link) : t('site.action.download'), count: e.count, visitors: 0 }))}
+          lang={lang}
+          label={(k) => k}
+          empty={t('site.ga.noDownloads')}
+        />
+        <div className="flex flex-col gap-4">
+          <TopList title={t('site.devices')} icon="device" rows={asRows(report.devices)} lang={lang} label={(k) => t(`site.device.${k}`, { defaultValue: k })} />
+          {otherEvents.length ? (
+            <TopList title={t('site.ga.events')} icon="activity" rows={otherEvents.map((e) => ({ key: t(`site.ga.event.${e.name}`, { defaultValue: e.name }), count: e.count, visitors: 0 }))} lang={lang} label={(k) => k} />
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** What to do so the server can read Google Analytics. */
+function GoogleSetup({ report, onRetry }: { report: Extract<GoogleReport, { ready: false }>; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const steps = report.reason === 'NO_ACCOUNT' ? [t('site.ga.setup.account')] : [
+    ...(report.reason === 'NO_PROPERTY' ? [t('site.ga.setup.property')] : []),
+    t('site.ga.setup.viewer'),
+  ];
+  return (
+    <Card>
+      <div className="flex items-center gap-2">
+        <Icon name="info" size={18} />
+        <span className="font-semibold text-ink">{t(`site.ga.why.${report.reason}`, { defaultValue: report.message ?? report.reason })}</span>
+      </div>
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-ink-2">
+        {steps.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+      {report.account ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="rounded-md bg-muted px-2 py-1 text-[13px] text-ink" dir="ltr">
+            {report.account}
+          </code>
+          <AppButton
+            label={t('site.ga.copyEmail')}
+            icon="copy"
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              void copyText(report.account ?? '');
+              void notify(t('common.copied'));
+            }}
+          />
+        </div>
+      ) : null}
+      {report.message && report.reason !== 'NO_ACCESS' ? <p className="text-xs text-ink-3" dir="ltr">{report.message}</p> : null}
+      <div>
+        <AppButton label={t('site.ga.check')} icon="refresh" variant="secondary" size="sm" onPress={onRetry} />
+      </div>
+    </Card>
+  );
+}
+
 /** Views per day: one series, so no legend; the hovered day shows views and visitors. */
 function DailyBars({ series, lang }: { series: SiteStats['series']; lang: Language }) {
   const { t } = useTranslation();
@@ -147,7 +272,7 @@ function DailyBars({ series, lang }: { series: SiteStats['series']; lang: Langua
   );
 }
 
-function TopList({ title, icon, rows, lang, label, empty }: { title: string; icon: 'file' | 'link' | 'activity' | 'device' | 'globe'; rows: SiteCount[]; lang: Language; label: (key: string) => string; empty?: string }) {
+function TopList({ title, icon, rows, lang, label, empty }: { title: string; icon: IconName; rows: SiteCount[]; lang: Language; label: (key: string) => string; empty?: string }) {
   const { t } = useTranslation();
   const total = rows.reduce((s, r) => s + r.count, 0) || 1;
   return (
