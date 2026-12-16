@@ -5,7 +5,7 @@ import { queryClient } from '@/services/queryClient';
 
 import { uruxApi } from './api';
 
-type Action = 'extend30' | 'extend90' | 'extend365' | 'resetTrial' | 'revoke' | 'copy';
+type Action = 'extend30' | 'extend90' | 'extend365' | 'resetTrial' | 'transfer' | 'transfers' | 'revoke' | 'copy';
 
 /**
  * The web panel's license actions as one native menu: extend, reset trial,
@@ -22,6 +22,8 @@ export function useLicenseActions() {
       { key: 'extend90', label: t('urux.extend', { count: 90 }) },
       { key: 'extend365', label: t('urux.extend', { count: 365 }) },
       { key: 'resetTrial', label: t('urux.resetTrial') },
+      { key: 'transfer', label: t('urux.transfer') },
+      { key: 'transfers', label: t('urux.transfers') },
       { key: 'copy', label: t('urux.copyDevice') },
       { key: 'revoke', label: t('urux.revoke'), destructive: true },
     ]);
@@ -30,6 +32,37 @@ export function useLicenseActions() {
     if (action === 'copy') {
       await navigator.clipboard.writeText(deviceId);
       notify(t('common.copied'), deviceId);
+      return;
+    }
+    const shortId = (id: string | null) => (id ? (id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-6)}` : id) : t('urux.transferPending'));
+    if (action === 'transfers') {
+      try {
+        const rows = await uruxApi.transfers(deviceId);
+        const lines = rows.map((r) =>
+          t('urux.transferLine', {
+            date: new Date(r.created_at).toLocaleDateString(),
+            from: shortId(r.from_device),
+            to: r.cancelled_at ? '—' : shortId(r.to_device),
+            by: r.by === 'self' ? t('urux.transferBySelf') : t('urux.transferByAdmin'),
+          }),
+        );
+        notify(t('urux.transfers'), lines.length ? lines.join('\n') : t('urux.noTransfers'));
+      } catch (e) {
+        notify(errorText(e));
+      }
+      return;
+    }
+    if (action === 'transfer') {
+      const ok = await confirmAction({ title: t('urux.transfer'), message: t('urux.transferConfirm', { device: short }), confirmLabel: t('urux.transfer'), destructive: true });
+      if (!ok) return;
+      try {
+        const res = await uruxApi.transferCode(deviceId, appId);
+        await navigator.clipboard.writeText(res.code).catch(() => undefined);
+        void queryClient.invalidateQueries({ queryKey: ['urux'] });
+        notify(t('urux.transferCode', { code: res.code }), t('urux.transferCodeHint'));
+      } catch (e) {
+        notify(errorText(e));
+      }
       return;
     }
     if (action === 'revoke') {

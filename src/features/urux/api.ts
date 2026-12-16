@@ -1,3 +1,4 @@
+import { fileForm, type PickedFile } from '@/components/shared/FormSheet';
 import { extractList, isRecord, unwrapEnvelope } from '@/features/projects/domain/envelope';
 import { request } from '@/features/projects/services/http';
 
@@ -30,6 +31,19 @@ export interface UruxLicense {
   app?: { _id: string; name: string } | null;
   /** Set on the license nested in a /api/devices entry: the app this license belongs to. */
   app_id?: string | null;
+}
+
+/** A license moving to another device (from the old device itself, or issued by support). */
+export interface UruxTransfer {
+  code: string;
+  expires_at: string;
+  from_device: string;
+  to_device: string | null;
+  by: 'self' | 'admin';
+  redeemed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  owner?: { name: string; phone: string };
 }
 
 export interface UruxDevice {
@@ -88,6 +102,26 @@ export interface UruxAppFull {
   name: string;
   description?: string;
   icon?: string;
+  is_active: boolean;
+}
+
+/** The server's feature tiers. */
+export const FEATURE_CATEGORIES = ['basic', 'advanced', 'premium', 'enterprise'] as const;
+export type FeatureCategory = (typeof FEATURE_CATEGORIES)[number];
+
+export interface AppInput {
+  name: string;
+  description: string;
+  icon: string;
+  is_active: boolean;
+}
+
+export interface FeatureInput {
+  /** The key the desktop app checks (e.g. resto_waiter_app). */
+  name: string;
+  description: string;
+  category: FeatureCategory;
+  app_id: string;
   is_active: boolean;
 }
 
@@ -233,6 +267,16 @@ export const uruxApi = {
   async revokeLicense(deviceId: string, reason: string): Promise<void> {
     await request('urux', `/api/license/${encodeURIComponent(deviceId)}/revoke`, { method: 'POST', body: { reason } });
   },
+  /** Support moves a broken or lost device's license: revokes it, gives a code for the new one. */
+  async transferCode(deviceId: string, appId?: string): Promise<UruxTransfer> {
+    const res = await request<{ data: UruxTransfer }>('urux', `/api/license/${encodeURIComponent(deviceId)}/transfer-code`, { method: 'POST', body: { app_id: appId } });
+    return res.data;
+  },
+  /** Moves from or to this device, newest first. */
+  async transfers(deviceId: string): Promise<UruxTransfer[]> {
+    const res = await request<{ data: UruxTransfer[] }>('urux', '/api/transfers', { query: { device_id: deviceId } });
+    return res.data;
+  },
   async resetTrial(deviceId: string, appId?: string): Promise<void> {
     await request('urux', `/api/devices/${encodeURIComponent(deviceId)}/reset-trial`, { method: 'POST', body: {}, query: { app_id: appId } });
   },
@@ -248,6 +292,22 @@ export const uruxApi = {
   },
   async setAppActive(id: string, isActive: boolean): Promise<void> {
     await request('urux', `/api/apps/${encodeURIComponent(id)}`, { method: 'PUT', body: { is_active: isActive } });
+  },
+  /** Uploads an app icon to the server's storage; returns its URL. */
+  async uploadAppIcon(file: PickedFile): Promise<string> {
+    const res = await request('urux', '/api/app-icons/upload', { method: 'POST', body: fileForm(file, 'icon'), timeoutMs: 60_000 });
+    const data = unwrapEnvelope(res);
+    const url = isRecord(data) && typeof data.url === 'string' ? data.url : undefined;
+    if (!url) throw new Error('upload');
+    return url;
+  },
+  /** A new app (no id) or changes to one. */
+  async saveApp(id: string | undefined, body: AppInput): Promise<void> {
+    await request('urux', id ? `/api/apps/${encodeURIComponent(id)}` : '/api/apps', { method: id ? 'PUT' : 'POST', body });
+  },
+  /** A new feature (no id) or changes to one. */
+  async saveFeature(id: string | undefined, body: FeatureInput): Promise<void> {
+    await request('urux', id ? `/api/features/${encodeURIComponent(id)}` : '/api/features', { method: id ? 'PUT' : 'POST', body });
   },
   async allFeatures(): Promise<UruxFeatureFull[]> {
     return extractList<UruxFeatureFull>(await request('urux', '/api/features'), ['data', 'features']);
