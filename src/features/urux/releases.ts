@@ -35,7 +35,7 @@ const path = (app: ReleaseApp, version: string, rest = '') => `${base(app)}/${en
  * The desktop app sends it through Rust (the bucket's CORS knows only the web
  * origin), which reports no progress: just 0, then 1 when it lands.
  */
-async function sendFile(url: string, file: File, contentType: string, onProgress: (done: number) => void): Promise<void> {
+export async function sendFile(url: string, file: File, contentType: string, onProgress: (done: number) => void): Promise<void> {
   if (isDesktop) {
     onProgress(0);
     let res: Response;

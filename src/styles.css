@@ -126,3 +126,45 @@
     animation: none !important;
   }
 }
+
+/* An article as the site shows it, in Cockpit's own type */
+.article-preview {
+  font-size: 15px;
+  line-height: 2;
+}
+.article-preview > * + * {
+  margin-top: 1em;
+}
+.article-preview h2,
+.article-preview h3 {
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.article-preview h3 {
+  font-size: 1.15em;
+}
+.article-preview ul {
+  list-style: disc;
+  padding-inline-start: 1.5em;
+}
+.article-preview ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+.article-preview a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.article-preview img {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.article-preview blockquote {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 1em;
+}
+.article-preview pre {
+  direction: ltr;
+  overflow-x: auto;
+}
