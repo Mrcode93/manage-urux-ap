@@ -56,6 +56,7 @@ export const routes = {
   urfitNotify: '/urfit/notify',
   urfitSubscriptions: '/urfit/subscriptions',
   urfitBanners: '/urfit/banners',
+  urfitAnnouncements: '/urfit/announcements',
   urfitAccounting: '/urfit/accounting',
   urfitProducts: '/urfit/products',
   urfitStore: '/urfit/store',

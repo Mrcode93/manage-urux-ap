@@ -62,6 +62,28 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UrfitAdminRole, PermissionKey[]> =
 export const FITNESS_ACTIONS = ['regenerate_meal', 'regenerate_workout', 'regenerate_all', 'reset_plans'] as const;
 export type FitnessAction = (typeof FITNESS_ACTIONS)[number];
 
+/** What an announcement's button may open, and its icons. Same lists as the backend's `services/announcements.ts`. */
+export const ANNOUNCEMENT_SCREENS = [
+  'Ramadan', 'Challenges', 'Upgrade', 'Chat', 'MealPlan', 'WorkoutPlan', 'FoodLog', 'Recipes', 'Statistics', 'BodyProgress', 'Supplements',
+] as const;
+export const ANNOUNCEMENT_ICONS = ['megaphone', 'sparkles', 'gift', 'trophy', 'moon', 'warning'] as const;
+
+export interface AnnouncementBody {
+  title: string;
+  text: string;
+  buttonText: string | null;
+  titleEn: string | null;
+  textEn: string | null;
+  buttonTextEn: string | null;
+  icon: string;
+  actionType: 'none' | 'url' | 'screen';
+  actionValue: string | null;
+  isActive: boolean;
+  startsAt: string;
+  endsAt: string;
+}
+export type Announcement = AnnouncementBody & { id: string };
+
 export interface Exercise {
   _id: string;
   name_ar: string;
@@ -149,7 +171,7 @@ export const urfitAdminApi = {
     body: {
       name: string;
       price: number;
-      originalPrice?: number;
+      originalPrice: number | null;
       category: ProductCategory;
       description: string;
       stock: number;
@@ -170,6 +192,12 @@ export const urfitAdminApi = {
     body: { title: string; text: string; buttonText: string; imageUrl: string; actionType: string; isActive: boolean; order: number; url: string; actionValue: string },
   ) => (bannerId ? send(`/api/admin/banners/${id(bannerId)}`, 'PUT', body) : send('/api/admin/banners', 'POST', body)),
   deleteBanner: (bannerId: string) => send(`/api/admin/banners/${id(bannerId)}`, 'DELETE'),
+
+  // Home screen announcement
+  announcements: () => get<{ items: Announcement[]; currentId: string | null }>('/api/admin/announcements'),
+  saveAnnouncement: (announcementId: string | undefined, body: AnnouncementBody) =>
+    announcementId ? send(`/api/admin/announcements/${id(announcementId)}`, 'PUT', body) : send('/api/admin/announcements', 'POST', body),
+  deleteAnnouncement: (announcementId: string) => send(`/api/admin/announcements/${id(announcementId)}`, 'DELETE'),
 
   // Coaches, gyms, challenges
   saveCoach: (

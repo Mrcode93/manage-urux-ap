@@ -88,6 +88,7 @@ export function projectNav(project: ProjectId, t: TFunction): NavSection[] {
           { title: t('products.title'), subtitle: t('products.desc'), icon: 'tag', href: routes.urfitProducts },
           { title: t('store.title'), subtitle: t('store.desc'), icon: 'tune', href: routes.urfitStore },
           { title: t('nc.title'), subtitle: t('nc.desc'), icon: 'bell', href: routes.urfitNotify },
+          { title: t('uAnnounce.title'), subtitle: t('uAnnounce.desc'), icon: 'flag', href: routes.urfitAnnouncements },
           { title: t('banners.title'), subtitle: t('banners.desc'), icon: 'image', href: routes.urfitBanners },
         ],
       },

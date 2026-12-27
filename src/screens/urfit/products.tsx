@@ -44,7 +44,8 @@ export default function UrfitProductsScreen() {
     await urfitAdminApi.saveProduct(form?._id, {
       name: fv.str(v.name),
       price: fv.num(v.price) ?? 0,
-      originalPrice: fv.num(v.originalPrice),
+      // null clears an old discount; a missing field would leave it.
+      originalPrice: fv.num(v.originalPrice) ?? null,
       category: fv.str(v.category) as ProductCategory,
       description: fv.str(v.description),
       stock: fv.num(v.stock) ?? 0,

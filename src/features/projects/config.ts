@@ -14,10 +14,10 @@ export interface ProjectConfig {
 }
 
 export const PROJECTS: Record<ProjectId, ProjectConfig> = {
-  // VITE_URUX_API points at a local server while developing
+  // VITE_URUX_API / VITE_URFIT_API point at a local server while developing
   urux: { id: 'urux', baseUrl: import.meta.env.VITE_URUX_API ?? 'https://urcash.up.railway.app', identifier: 'username' },
   dnanir: { id: 'dnanir', baseUrl: 'https://dnanir.up.railway.app', identifier: 'phone' },
-  urfit: { id: 'urfit', baseUrl: 'https://velto.up.railway.app', identifier: 'phone' },
+  urfit: { id: 'urfit', baseUrl: import.meta.env.VITE_URFIT_API ?? 'https://velto.up.railway.app', identifier: 'phone' },
 };
 
 export function isProjectId(value: unknown): value is ProjectId {

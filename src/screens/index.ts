@@ -28,6 +28,7 @@ export const screenRoutes: { path: string; load: () => Promise<{ default: Compon
   { path: 'urfit/accounting', load: () => import('./urfit/accounting') },
   { path: 'urfit/admins', load: () => import('./urfit/admins') },
   { path: 'urfit/analytics', load: () => import('./urfit/analytics') },
+  { path: 'urfit/announcements', load: () => import('./urfit/announcements') },
   { path: 'urfit/backups', load: () => import('./urfit/backups') },
   { path: 'urfit/banners', load: () => import('./urfit/banners') },
   { path: 'urfit/challenges', load: () => import('./urfit/challenges') },

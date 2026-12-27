@@ -1264,6 +1264,58 @@
   "uBanners": {
     "none": "Nothing"
   },
+  "uAnnounce": {
+    "title": "Home announcement",
+    "desc": "A card at the top of UrFit's home screen",
+    "add": "New announcement",
+    "empty": "No announcements yet. The first one you write shows to every user.",
+    "intro": "Only one shows at a time: the one that started last. Once a user closes it, it stays closed.",
+    "icon": "Icon",
+    "opens": "Button opens",
+    "none": "No button",
+    "screen": "An app screen",
+    "url": "A link",
+    "whichScreen": "Screen",
+    "button": "Button text",
+    "starts": "Starts",
+    "ends": "Ends",
+    "on": "Announcement is on",
+    "titleEn": "English title (optional)",
+    "textEn": "English text (optional)",
+    "buttonEn": "English button text (optional)",
+    "enHint": "Left empty, users in English see the Arabic.",
+    "range": "{{from}} to {{to}}",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "state": {
+      "live": "Showing now",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "off": "Off",
+      "covered": "Covered by a newer one"
+    },
+    "icons": {
+      "megaphone": "News",
+      "sparkles": "New feature",
+      "gift": "Offer",
+      "trophy": "Challenge",
+      "moon": "Ramadan",
+      "warning": "Alert"
+    },
+    "screens": {
+      "Ramadan": "Ramadan mode",
+      "Challenges": "Challenges",
+      "Upgrade": "Subscription",
+      "Chat": "AI coach",
+      "MealPlan": "Meal plan",
+      "WorkoutPlan": "Workout plan",
+      "FoodLog": "Food log",
+      "Recipes": "Recipes",
+      "Statistics": "Statistics",
+      "BodyProgress": "Body analysis",
+      "Supplements": "Supplements"
+    }
+  },
   "uAcc": {
     "edit": "Edit transaction",
     "deleteConfirm": "Delete this transaction from accounting? This can't be undone.",

@@ -23,9 +23,11 @@ export interface PickedFile {
   file: File;
 }
 
-type Base = { key: string; label: string; hint?: string };
+type Base = { key: string; label: string; hint?: string; /** Hidden (and not checked) while this returns false. */ showIf?: (values: FormValues) => boolean };
 export type FieldSpec =
   | (Base & { kind: 'text' | 'number' | 'decimal' | 'multiline' | 'email' | 'phone' | 'password' | 'url'; required?: boolean; placeholder?: string })
+  /** Value: "2026-12-27T17:30" in this computer's time (see `localDateTime`). */
+  | (Base & { kind: 'datetime'; required?: boolean })
   | (Base & { kind: 'switch' })
   | (Base & { kind: 'select'; options: readonly { value: string; label: string }[]; required?: boolean })
   | (Base & { kind: 'multiselect'; options: readonly { value: string; label: string }[] })
@@ -76,13 +78,15 @@ function FormBody({ fields, initial, submitLabel, onSubmit, onClose, intro }: Om
   const errorText = useErrorText();
   const set = (key: string, v: FormValue) => setValues((s) => ({ ...s, [key]: v }));
 
+  const shown = fields.filter((f) => f.showIf?.(values) !== false);
+
   const submit = async () => {
-    const missing = fields.find((f) => 'required' in f && f.required && !String(values[f.key] ?? '').trim());
+    const missing = shown.find((f) => 'required' in f && f.required && !String(values[f.key] ?? '').trim());
     if (missing) {
       setError(t('form.required', { field: missing.label }));
       return;
     }
-    const badNumber = fields.find((f) => (f.kind === 'number' || f.kind === 'decimal') && String(values[f.key]).trim() && !Number.isFinite(Number(values[f.key])));
+    const badNumber = shown.find((f) => (f.kind === 'number' || f.kind === 'decimal') && String(values[f.key]).trim() && !Number.isFinite(Number(values[f.key])));
     if (badNumber) {
       setError(t('form.number', { field: badNumber.label }));
       return;
@@ -108,7 +112,7 @@ function FormBody({ fields, initial, submitLabel, onSubmit, onClose, intro }: Om
       }}
     >
       {intro}
-      {fields.map((f) => (
+      {shown.map((f) => (
         <Field key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)} onError={setError} />
       ))}
       {error ? (
@@ -171,6 +175,8 @@ function Field({ field, value, onChange, onError }: { field: FieldSpec; value: F
         </div>
       );
     }
+    case 'datetime':
+      return <AppInput type="datetime-local" label={field.label} value={String(value)} onChangeText={onChange} hint={field.hint} />;
     case 'image':
       return <ImageField field={field} value={value} onChange={onChange} onError={onError} />;
     default:
@@ -279,6 +285,9 @@ export function localFile(value: FormValue | undefined): PickedFile | undefined 
 export function appendFile(fd: FormData, fieldName: string, file: PickedFile): void {
   fd.append(fieldName, file.file, file.name);
 }
+
+/** A date as a `datetime` field wants it, in this computer's time. */
+export const localDateTime = (date: Date): string => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 /** Form value helpers: the form hands back strings; these shape them for an API body. */
 export const fv = {

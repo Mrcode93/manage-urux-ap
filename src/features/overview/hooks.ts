@@ -55,6 +55,7 @@ export const keys = {
   urfitSubStats: ['urfit', 'subStats'] as const,
   urfitMembers: (search: string, status: string) => ['urfit', 'members', status, search] as const,
   urfitBanners: ['urfit', 'banners'] as const,
+  urfitAnnouncements: ['urfit', 'announcements'] as const,
   urfitHistory: ['urfit', 'history'] as const,
   urfitTemplates: ['urfit', 'templates'] as const,
   urfitProducts: (search: string, category: string) => ['urfit', 'products', category, search] as const,
