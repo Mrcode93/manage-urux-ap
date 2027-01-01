@@ -10,10 +10,12 @@ import { copyText } from '@/components/shared/ListBody';
 import { AppButton, Badge, Chip, ChipRow, ListRow, StatTile, type BadgeTone } from '@/components/ui';
 import { keys } from '@/features/overview/hooks';
 import { PagedList } from '@/features/overview/PagedList';
+import { isBehind, orderWhatsApp } from '@/features/urux/domain/orderMessage';
 import { ORDER_FILTERS, storeApi, type OrderFilter, type StoreOrder, type StoreOrderStatus } from '@/features/urux/store';
 import { useLanguage } from '@/hooks/useDirection';
 import { router } from '@/navigation/router';
 import { routes } from '@/navigation/routes';
+import { openOutside } from '@/services/net';
 import { queryClient } from '@/services/queryClient';
 import { formatCount, formatDate, formatMoney, isolate } from '@/utils/format';
 
@@ -58,8 +60,10 @@ export default function UruxStoreScreen() {
   };
 
   const open = async (o: StoreOrder) => {
-    const options: { key: 'copy' | 'link' | 'retry' | 'refund'; label: string; destructive?: boolean }[] = [];
+    const options: { key: 'copy' | 'whatsapp' | 'link' | 'retry' | 'refund'; label: string; destructive?: boolean }[] = [];
     if (o.code && o.status === 'delivered') options.push({ key: 'copy', label: t('shop.copy') });
+    const whatsapp = orderWhatsApp(o);
+    if (whatsapp) options.push({ key: 'whatsapp', label: t(isBehind(o) ? 'shop.whatsappUpdate' : 'shop.whatsapp') });
     if (o.link) options.push({ key: 'link', label: t('shop.copyLink') });
     if (o.status === 'pending' || o.status === 'paid') options.push({ key: 'retry', label: t('shop.retry') });
     if (o.status === 'paid' || o.status === 'delivered') options.push({ key: 'refund', label: t('shop.refund'), destructive: true });
@@ -69,6 +73,8 @@ export default function UruxStoreScreen() {
       if (action === 'copy' && o.code) {
         await copyText(o.code);
         void notify(t('common.copied'), o.code);
+      } else if (action === 'whatsapp' && whatsapp) {
+        await openOutside(whatsapp);
       } else if (action === 'link' && o.link) {
         await copyText(o.link);
         void notify(t('common.copied'), t('shop.linkHint'));
@@ -147,6 +153,7 @@ export default function UruxStoreScreen() {
               isolate(o.customer.phone),
               o.source === 'manual' ? t('shop.manual') : undefined,
               o.status === 'delivered' && o.code ? isolate(o.code) : undefined,
+              isBehind(o) ? t('shop.hasVersion', { version: isolate(o.downloadedVersion ?? '') }) : undefined,
               formatDate(o.paidAt ?? o.createdAt, lang),
               o.issue && o.status !== 'failed' ? `⚠︎ ${t(`shop.issues.${o.issue}`)}` : undefined,
             ]

@@ -43,6 +43,7 @@ export default function UruxStorePlansScreen() {
     { key: 'ar', label: t('shop.nameAr'), kind: 'text', required: true },
     { key: 'en', label: t('shop.nameEn'), kind: 'text' },
     { key: 'price', label: `${t('shop.price')} (${t('common.iqd')})`, kind: 'number', required: true },
+    { key: 'oldPrice', label: `${t('shop.oldPrice')} (${t('common.iqd')})`, kind: 'number', hint: t('shop.oldPriceHint') },
     ...(fileForm ? [] : ([
     { key: 'days', label: t('shop.days'), kind: 'number', hint: t('shop.daysHint') },
     { key: 'features', label: t('shop.features'), kind: 'multiselect', options: (features.data ?? []).map((f) => ({ value: f.name, label: f.description || f.name })), hint: t('shop.featuresHint') },
@@ -54,6 +55,7 @@ export default function UruxStorePlansScreen() {
         ar: form.name.ar,
         en: form.name.en ?? '',
         price: String(form.price),
+        oldPrice: form.oldPrice ? String(form.oldPrice) : '',
         days: form.durationDays === null ? '' : String(form.durationDays),
         features: form.features,
         order: String(form.sortOrder),
@@ -64,10 +66,14 @@ export default function UruxStorePlansScreen() {
     const chosen = fv.list(v.features);
     const file = isFileApp(form ? form.app?._id : fv.str(v.app));
     if (!file && !chosen.length) throw new Error(t('shop.chooseFeatures'));
+    const price = fv.num(v.price) ?? 0;
+    const oldPrice = fv.num(v.oldPrice) || null;
+    if (oldPrice !== null && oldPrice <= price) throw new Error(t('shop.oldPriceLow'));
     await storeApi.savePlan(form?._id, {
       app: form ? undefined : fv.str(v.app),
       name: { ar: fv.str(v.ar), en: fv.str(v.en) },
-      price: fv.num(v.price) ?? 0,
+      price,
+      oldPrice,
       durationDays: file ? null : (fv.num(v.days) ?? null),
       features: file ? [] : chosen,
       sortOrder: fv.num(v.order) ?? 0,
@@ -134,7 +140,10 @@ export default function UruxStorePlansScreen() {
                     </div>
                     <Switch label={p.name.ar} value={p.isActive} onValueChange={(v) => void onToggle(p, v)} />
                   </div>
-                  <p className="text-2xl font-semibold tracking-tight text-ink">{formatMoney(p.price, t('common.iqd'), lang)}</p>
+                  <p className="text-2xl font-semibold tracking-tight text-ink">
+                    {formatMoney(p.price, t('common.iqd'), lang)}
+                    {p.oldPrice && p.oldPrice > p.price ? <s className="ms-3 text-[15px] font-normal tracking-normal text-ink-2">{formatMoney(p.oldPrice, t('common.iqd'), lang)}</s> : null}
+                  </p>
                   <div className="flex gap-2 border-t border-line pt-3">
                     <AppButton label={t('shop.editPlan')} icon="edit" size="sm" variant="secondary" onPress={() => setForm(p)} />
                     <AppButton label={t('shop.deletePlan')} icon="trash" size="sm" variant="ghost" onPress={() => void remove(p)} />
@@ -164,6 +173,7 @@ function FileCard({ file }: { file: StoreFile }) {
   const lang = useLanguage();
   const errorText = useErrorText();
   const [version, setVersion] = useState('');
+  const [notes, setNotes] = useState({ ar: '', en: '' });
   const [progress, setProgress] = useState<string>();
 
   const upload = async () => {
@@ -173,13 +183,14 @@ function FileCard({ file }: { file: StoreFile }) {
     if (!picked) return;
     // The editions look alike: never put a dearer one's file behind a cheaper price.
     if (!picked.name.startsWith(`${file.app}-`)) return notify(t('shop.fileWrong'), t('shop.fileWrongText', { expected: isolate(`${file.app}-${v}.zip`), name: isolate(picked.name) }));
-    const ok = await confirmAction({ title: file.name, message: t('shop.fileConfirm', { name: isolate(picked.name), version: isolate(v) }), confirmLabel: t('shop.fileUpload') });
+    const ok = await confirmAction({ title: file.name, message: [t('shop.fileConfirm', { name: isolate(picked.name), version: isolate(v) }), file.current && !notes.ar.trim() ? t('shop.noNotes') : ''].filter(Boolean).join('\n'), confirmLabel: t('shop.fileUpload') });
     if (!ok) return;
     const show = (done: number) => setProgress(`${Math.round(done * 100)}%`);
     show(0);
     try {
-      await storeApi.uploadFile(file.app, v, picked, show);
+      await storeApi.uploadFile(file.app, v, notes, picked, show);
       setVersion('');
+      setNotes({ ar: '', en: '' });
       // The first upload also creates the app its plans belong to.
       await Promise.all([keys.uruxStoreFiles, keys.uruxApps].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
       void notify(t('shop.fileDone'));
@@ -200,6 +211,13 @@ function FileCard({ file }: { file: StoreFile }) {
             : t('shop.fileNone')}
         </p>
       </div>
+      {/* Nobody has an older version than the first. */}
+      {file.current ? (
+        <>
+          <AppInput label={t('shop.notesAr')} hint={t('shop.notesHint')} value={notes.ar} onChangeText={(ar) => setNotes((n) => ({ ...n, ar }))} multiline rows={3} maxLength={2000} dir="rtl" />
+          <AppInput label={t('shop.notesEn')} value={notes.en} onChangeText={(en) => setNotes((n) => ({ ...n, en }))} multiline rows={3} maxLength={2000} dir="ltr" />
+        </>
+      ) : null}
       <div className="flex flex-wrap items-end gap-3">
         <AppInput label={t('updates.version')} placeholder="1.0.0" value={version} onChangeText={setVersion} dir="ltr" />
         <AppButton label={progress ?? t('shop.fileUpload')} icon="upload" onPress={() => void upload()} loading={progress !== undefined} />

@@ -20,6 +20,12 @@ export async function apiFetch(input: string, init?: RequestInit): Promise<Respo
   return (await desktopFetch)(input, { ...init, headers });
 }
 
+/** Opens another site: in the system's browser from the desktop app, in a new tab from the web. */
+export async function openOutside(url: string): Promise<void> {
+  if (isDesktop) return (await import('@tauri-apps/plugin-opener')).openUrl(url);
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 /**
  * In the desktop app a click on a tel:, mailto: or outside link would try to
  * load it inside the window (and fail): hand it to the Mac's own apps instead.

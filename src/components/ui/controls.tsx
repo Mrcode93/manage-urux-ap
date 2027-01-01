@@ -121,6 +121,8 @@ export function AppInput({
             onChange={(e) => change(e.target.value)}
             placeholder={rest.placeholder}
             disabled={rest.disabled}
+            dir={rest.dir}
+            maxLength={rest.maxLength}
             className="min-h-24 w-full resize-y bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-3"
           />
         ) : (

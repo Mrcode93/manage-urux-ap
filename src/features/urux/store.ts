@@ -8,6 +8,8 @@ export interface StorePlan {
   app: { _id: string; name: string } | null;
   name: { ar: string; en?: string };
   price: number;
+  /** Before a discount, shown crossed out on the website. Missing or null = no discount. */
+  oldPrice?: number | null;
   /** null = for good. */
   durationDays: number | null;
   features: string[];
@@ -16,8 +18,14 @@ export interface StorePlan {
 }
 
 export type StoreOrderStatus = 'pending' | 'paid' | 'delivered' | 'refunded' | 'failed';
-export const ORDER_FILTERS = ['all', 'delivered', 'issue', 'pending', 'refunded'] as const;
+export const ORDER_FILTERS = ['all', 'delivered', 'outdated', 'issue', 'pending', 'refunded'] as const;
 export type OrderFilter = (typeof ORDER_FILTERS)[number];
+
+/** What a version changed, one change to a line. */
+export interface VersionNotes {
+  ar: string;
+  en: string;
+}
 
 export interface StoreOrder {
   _id: string;
@@ -29,6 +37,10 @@ export interface StoreOrder {
   code: string | null;
   /** The buyer's page, for something sold as a file. */
   link?: string;
+  /** The version the buyer last downloaded. */
+  downloadedVersion?: string | null;
+  /** The version there is now, and what changed since the buyer's. */
+  file?: { version: string; news: { version: string; notes: VersionNotes }[] };
   issue: 'mismatch' | 'delivery' | 'link' | null;
   note?: string;
   createdBy?: string;
@@ -48,6 +60,7 @@ export interface PlanInput {
   app?: string;
   name: { ar: string; en: string };
   price: number;
+  oldPrice: number | null;
   durationDays: number | null;
   features: string[];
   sortOrder: number;
@@ -91,9 +104,9 @@ export const storeApi = {
     return extractList<StoreFile>(await request('urux', `${BASE}/files`));
   },
   /** Replaces the file: earlier buyers download this one too. */
-  async uploadFile(app: string, version: string, file: File, onProgress: (done: number) => void): Promise<void> {
+  async uploadFile(app: string, version: string, notes: VersionNotes, file: File, onProgress: (done: number) => void): Promise<void> {
     const path = `${BASE}/files/${encodeURIComponent(app)}`;
-    const started = unwrapEnvelope(await request('urux', path, { method: 'POST', body: { version, fileName: file.name, size: file.size } }));
+    const started = unwrapEnvelope(await request('urux', path, { method: 'POST', body: { version, notes, fileName: file.name, size: file.size } }));
     if (!isRecord(started) || typeof started.id !== 'string' || typeof started.uploadUrl !== 'string') throw new ApiError('badResponse', 0, 'urux');
     await sendFile(started.uploadUrl, file, 'application/zip', onProgress);
     await request('urux', `${path}/${encodeURIComponent(started.id)}/finish`, { method: 'POST', body: {}, timeoutMs: 60_000 });

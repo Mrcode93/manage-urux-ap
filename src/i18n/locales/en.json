@@ -705,6 +705,7 @@
     "filters": {
       "all": "All",
       "delivered": "Sold",
+      "outdated": "Have an older version",
       "issue": "Needs review",
       "pending": "Awaiting payment",
       "refunded": "Refunded"
@@ -742,6 +743,9 @@
     "nameAr": "Plan name in Arabic",
     "nameEn": "Plan name in English",
     "price": "Price",
+    "oldPrice": "Price before the discount",
+    "oldPriceHint": "Shown crossed out beside the price. Leave it empty for no discount",
+    "oldPriceLow": "The price before the discount must be higher than the price",
     "days": "Days",
     "daysHint": "Leave empty for lifetime",
     "features": "Features",
@@ -769,7 +773,14 @@
     "fileDone": "File uploaded",
     "copyLink": "Copy download link",
     "linkCopied": "The link was copied. Send it to the customer so they can download the file.",
-    "linkHint": "Send it to the customer only: whoever has the link can download the file."
+    "linkHint": "Send it to the customer only: whoever has the link can download the file.",
+    "whatsapp": "Send the order link on WhatsApp",
+    "whatsappUpdate": "Tell them about the new version on WhatsApp",
+    "hasVersion": "Has version {{version}}",
+    "notesAr": "What's new (Arabic)",
+    "notesEn": "What's new (English)",
+    "notesHint": "One change to a line. Buyers see it on their order page and in the WhatsApp message",
+    "noNotes": "You haven't written what's new, so buyers won't know what changed."
   },
   "releases": {
     "title": "UrCash releases",
