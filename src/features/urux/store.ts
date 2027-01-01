@@ -1,5 +1,7 @@
-import { extractList, unwrapEnvelope } from '@/features/projects/domain/envelope';
-import { request } from '@/features/projects/services/http';
+import { extractList, isRecord, unwrapEnvelope } from '@/features/projects/domain/envelope';
+import { ApiError, request } from '@/features/projects/services/http';
+
+import { sendFile } from './releases';
 
 export interface StorePlan {
   _id: string;
@@ -25,6 +27,8 @@ export interface StoreOrder {
   status: StoreOrderStatus;
   test: boolean;
   code: string | null;
+  /** The buyer's page, for something sold as a file. */
+  link?: string;
   issue: 'mismatch' | 'delivery' | 'link' | null;
   note?: string;
   createdBy?: string;
@@ -55,6 +59,20 @@ const orderPath = (id: string, action: string) => `${BASE}/orders/${encodeURICom
 /** The apps sold by code; the server refuses any other. */
 export const STORE_APP_IDS = ['68f0056a19bdc937b84fa942', '6929e5211c86e2ec6c2023f4', '6b10aad39fdcc38faaaaaecc'] as const;
 
+/**
+ * Sold as a file to download, so its plans have no days and no features. The server creates the app with its first upload.
+ * The Asas starter: local, Supabase, complete.
+ */
+export const STORE_FILE_APP_IDS = ['a5a54c1fbe9d2e7306f8b140', 'a5a54c1fbe9d2e7306f8b141', 'a5a54c1fbe9d2e7306f8b142'] as const;
+export const isFileApp = (id?: string) => (STORE_FILE_APP_IDS as readonly string[]).includes(id ?? '');
+
+export interface StoreFile {
+  app: string;
+  appId: string;
+  name: string;
+  current: { version: string; size: number; uploadedAt: string } | null;
+}
+
 export const storeApi = {
   async plans(): Promise<StorePlan[]> {
     return extractList<StorePlan>(await request('urux', `${BASE}/plans`));
@@ -68,6 +86,17 @@ export const storeApi = {
   },
   async setPlanActive(id: string, isActive: boolean): Promise<void> {
     await request('urux', `${BASE}/plans/${encodeURIComponent(id)}`, { method: 'PUT', body: { isActive } });
+  },
+  async files(): Promise<StoreFile[]> {
+    return extractList<StoreFile>(await request('urux', `${BASE}/files`));
+  },
+  /** Replaces the file: earlier buyers download this one too. */
+  async uploadFile(app: string, version: string, file: File, onProgress: (done: number) => void): Promise<void> {
+    const path = `${BASE}/files/${encodeURIComponent(app)}`;
+    const started = unwrapEnvelope(await request('urux', path, { method: 'POST', body: { version, fileName: file.name, size: file.size } }));
+    if (!isRecord(started) || typeof started.id !== 'string' || typeof started.uploadUrl !== 'string') throw new ApiError('badResponse', 0, 'urux');
+    await sendFile(started.uploadUrl, file, 'application/zip', onProgress);
+    await request('urux', `${path}/${encodeURIComponent(started.id)}/finish`, { method: 'POST', body: {}, timeoutMs: 60_000 });
   },
   async stats(): Promise<StoreStats> {
     return unwrapEnvelope(await request('urux', `${BASE}/stats`)) as StoreStats;

@@ -52,13 +52,15 @@ export default function UruxStoreScreen() {
   const issue = async (v: FormValues) => {
     const order = await storeApi.issue({ planId: fv.str(v.planId), name: fv.str(v.name), phone: fv.str(v.phone), note: fv.str(v.note), requestId: requestId.current });
     void refresh();
-    if (order.code) await copyText(order.code);
-    void notify(t('shop.issued'), `${isolate(order.code ?? '—')}\n${t('shop.codeCopied')}`);
+    const given = order.link ?? order.code;
+    if (given) await copyText(given);
+    void notify(t('shop.issued'), given ? `${isolate(given)}\n${t(order.link ? 'shop.linkCopied' : 'shop.codeCopied')}` : undefined);
   };
 
   const open = async (o: StoreOrder) => {
-    const options: { key: 'copy' | 'retry' | 'refund'; label: string; destructive?: boolean }[] = [];
+    const options: { key: 'copy' | 'link' | 'retry' | 'refund'; label: string; destructive?: boolean }[] = [];
     if (o.code && o.status === 'delivered') options.push({ key: 'copy', label: t('shop.copy') });
+    if (o.link) options.push({ key: 'link', label: t('shop.copyLink') });
     if (o.status === 'pending' || o.status === 'paid') options.push({ key: 'retry', label: t('shop.retry') });
     if (o.status === 'paid' || o.status === 'delivered') options.push({ key: 'refund', label: t('shop.refund'), destructive: true });
     if (!options.length) return;
@@ -67,6 +69,9 @@ export default function UruxStoreScreen() {
       if (action === 'copy' && o.code) {
         await copyText(o.code);
         void notify(t('common.copied'), o.code);
+      } else if (action === 'link' && o.link) {
+        await copyText(o.link);
+        void notify(t('common.copied'), t('shop.linkHint'));
       } else if (action === 'retry') {
         const now = await storeApi.retry(o._id);
         await refresh();

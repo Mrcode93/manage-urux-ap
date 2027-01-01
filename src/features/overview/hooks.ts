@@ -23,6 +23,7 @@ export const keys = {
   uruxAllFeatures: ['urux', 'allFeatures'] as const,
   uruxDesktopUpdates: ['urux', 'desktopUpdates'] as const,
   uruxStoreStats: ['urux', 'store', 'stats'] as const,
+  uruxStoreFiles: ['urux', 'store', 'files'] as const,
   uruxStorePlans: ['urux', 'store', 'plans'] as const,
   uruxStoreOrders: (search: string, filter: string) => ['urux', 'store', 'orders', filter, search] as const,
   uruxReleases: ['urux', 'releases'] as const,
